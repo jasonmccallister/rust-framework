@@ -1,6 +1,9 @@
 use super::Store;
+#[cfg(feature = "builtin-commands")]
 use crate::console::{Console, clap};
-use crate::container::{Container, Inject, Registrar};
+#[cfg(feature = "builtin-commands")]
+use crate::container::Inject;
+use crate::container::{Container, Registrar};
 use crate::error::Result;
 use crate::foundation::ServiceProvider;
 
@@ -8,6 +11,7 @@ pub(crate) struct FeatureServiceProvider;
 
 impl ServiceProvider for FeatureServiceProvider {
     fn register(&self, app: &mut Registrar) {
+        #[cfg(feature = "builtin-commands")]
         app.commands().add::<Purge>();
         app.part(super::Fakes::default());
         #[cfg(feature = "minijinja")]
@@ -23,6 +27,7 @@ impl ServiceProvider for FeatureServiceProvider {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 /// Delete stored feature values.
 #[derive(clap::Parser)]
 #[command(name = "feature:purge")]
@@ -39,6 +44,7 @@ struct Purge {
     except_defined: bool,
 }
 
+#[cfg(feature = "builtin-commands")]
 #[crate::console::command]
 impl Purge {
     async fn handle(mut self, store: Inject<Store>, console: &mut Console) -> Result<()> {

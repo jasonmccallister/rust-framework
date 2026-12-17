@@ -1,16 +1,29 @@
+#[cfg(feature = "builtin-commands")]
 use std::path::Path;
 
+#[cfg(feature = "builtin-commands")]
 use comfy_table::Cell;
 
-use super::{Application, ServiceProvider};
+#[cfg(feature = "builtin-commands")]
+use super::Application;
+use super::ServiceProvider;
+#[cfg(feature = "builtin-commands")]
 use crate::ErrorContext as _;
+#[cfg(feature = "builtin-commands")]
 use crate::config::dotenv;
+#[cfg(feature = "builtin-commands")]
+use crate::console::Verbosity;
+#[cfg(feature = "builtin-commands")]
 use crate::console::markup::clean;
+#[cfg(feature = "builtin-commands")]
 use crate::console::theme::Tone;
-use crate::console::{Console, ConsoleInternals as _, Verbosity, clap};
+use crate::console::{Console, ConsoleInternals as _, clap};
 use crate::container::Registrar;
+#[cfg(feature = "builtin-commands")]
 use crate::crypt::Encrypter;
+#[cfg(feature = "builtin-commands")]
 use crate::event::DispatcherInternals as _;
+#[cfg(feature = "builtin-commands")]
 use crate::routing::RouteInfo;
 
 pub(super) struct ConsoleServiceProvider;
@@ -20,24 +33,29 @@ impl ServiceProvider for ConsoleServiceProvider {
         app.instance(super::Inspiring::default());
 
         let commands = app.commands();
-        commands.add::<Serve>();
-        commands.add::<RouteList>();
-        commands.add::<EventList>();
-        commands.add::<KeyGenerate>();
+        #[cfg(feature = "builtin-commands")]
+        {
+            commands.add::<Serve>();
+            commands.add::<RouteList>();
+            commands.add::<EventList>();
+            commands.add::<KeyGenerate>();
+            crate::schedule::commands::register(commands);
+            crate::queue::commands::register(commands);
+            crate::workflow::commands::register(commands);
+            #[cfg(feature = "reverb")]
+            laravel_reverb::reverb::register(commands);
+            #[cfg(feature = "database")]
+            {
+                crate::db::register_commands(commands);
+                crate::db::register_seed_command(commands);
+            }
+        }
         commands.add::<List>();
         commands.add::<Help>();
-        crate::schedule::commands::register(commands);
-        crate::queue::commands::register(commands);
-        crate::workflow::commands::register(commands);
-        #[cfg(feature = "reverb")]
-        laravel_reverb::reverb::register(commands);
-        #[cfg(feature = "database")]
-        crate::db::register_commands(commands);
-        #[cfg(feature = "database")]
-        crate::db::register_seed_command(commands);
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 /// Serve the application.
 #[derive(clap::Parser)]
 #[command(name = "serve")]
@@ -50,6 +68,7 @@ struct Serve {
     port: Option<u16>,
 }
 
+#[cfg(feature = "builtin-commands")]
 #[crate::console::command(long_running)]
 impl Serve {
     async fn handle(self, app: &Application, console: &mut Console) -> crate::Result<u8> {
@@ -70,6 +89,7 @@ impl Serve {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 /// List registered routes.
 #[derive(clap::Parser)]
 #[command(name = "route:list")]
@@ -91,6 +111,7 @@ struct RouteList {
     middleware: bool,
 }
 
+#[cfg(feature = "builtin-commands")]
 #[crate::console::command]
 impl RouteList {
     async fn handle(self, app: &Application, console: &mut Console) -> crate::Result<()> {
@@ -129,6 +150,7 @@ impl RouteList {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 /// List the application's events and their listeners.
 #[derive(clap::Parser)]
 #[command(name = "event:list")]
@@ -141,6 +163,7 @@ struct EventList {
     json: bool,
 }
 
+#[cfg(feature = "builtin-commands")]
 #[crate::console::command]
 impl EventList {
     async fn handle(
@@ -214,6 +237,7 @@ impl EventList {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 /// Generate an application key.
 #[derive(clap::Parser)]
 #[command(name = "key:generate")]
@@ -226,6 +250,7 @@ struct KeyGenerate {
     force: bool,
 }
 
+#[cfg(feature = "builtin-commands")]
 #[crate::console::command]
 impl KeyGenerate {
     async fn handle(self, console: &mut Console) -> crate::Result<u8> {
@@ -303,6 +328,7 @@ impl Help {
 ///
 /// Only missing files fall back. Other read failures must not discard the
 /// real file's secrets or the example's settings.
+#[cfg(feature = "builtin-commands")]
 fn read_env_file(path: &Path, example: &Path) -> std::io::Result<String> {
     match std::fs::read_to_string(path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => match std::fs::read_to_string(example) {
@@ -313,6 +339,7 @@ fn read_env_file(path: &Path, example: &Path) -> std::io::Result<String> {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 fn with_key(contents: &str, key: &str, force: bool) -> Result<String, String> {
     let vars = dotenv::parse(contents).map_err(|error| format!("failed to read `.env`: {error}"))?;
 
@@ -348,6 +375,7 @@ fn with_key(contents: &str, key: &str, force: bool) -> Result<String, String> {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 fn route_rows(routes: &[&RouteInfo], with_middleware: bool, console: &Console) -> (Vec<&'static str>, Vec<Vec<Cell>>) {
     let domains = routes.iter().any(|route| route.domain.is_some());
     let full_paths = console.verbosity() >= Verbosity::VeryVerbose;
@@ -395,6 +423,7 @@ fn route_rows(routes: &[&RouteInfo], with_middleware: bool, console: &Console) -
     (headers, rows)
 }
 
+#[cfg(feature = "builtin-commands")]
 fn handler_label(handler: &str, handlers: &[&str]) -> String {
     if handler.contains("{{closure}}") {
         return "Closure".to_owned();
@@ -417,6 +446,7 @@ fn handler_label(handler: &str, handlers: &[&str]) -> String {
 /// paths until each event in `events` is distinct, as `OrderPlaced` for
 /// `app::events::OrderPlaced` and `laravel::Created<User>` for
 /// `laravel::model::Created<app::models::User>`.
+#[cfg(feature = "builtin-commands")]
 fn event_label(event: &str, events: &[&str]) -> String {
     for depth in 1..=max_path_segments(event) {
         let label = type_suffix(event, depth);
@@ -431,6 +461,7 @@ fn event_label(event: &str, events: &[&str]) -> String {
     event.to_owned()
 }
 
+#[cfg(feature = "builtin-commands")]
 fn max_path_segments(name: &str) -> usize {
     let mut max = 1;
     let mut path = String::new();
@@ -445,6 +476,7 @@ fn max_path_segments(name: &str) -> usize {
     max.max(path.split("::").count())
 }
 
+#[cfg(feature = "builtin-commands")]
 fn type_suffix(name: &str, depth: usize) -> String {
     let mut label = String::with_capacity(name.len());
     let mut path = String::new();
@@ -465,6 +497,7 @@ fn type_suffix(name: &str, depth: usize) -> String {
     label
 }
 
+#[cfg(feature = "builtin-commands")]
 fn handler_suffix(handler: &str, depth: usize) -> String {
     let parts: Vec<_> = handler.split("::").collect();
     let start = parts.len().saturating_sub(depth);
@@ -479,7 +512,7 @@ fn handler_suffix(handler: &str, depth: usize) -> String {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "builtin-commands"))]
 mod tests {
     use super::*;
 

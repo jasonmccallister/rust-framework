@@ -14,13 +14,17 @@ use crate::context::{App, Context, Internals};
 use crate::errors::panic;
 
 impl Application {
-    /// Run the console command given on the command line, or serve the application when there's
-    /// no command.
+    /// Run the console command given on the command line. With the `builtin-commands` feature,
+    /// which is on by default, a command line with no command serves the application.
     ///
     /// Besides the commands that the application and its providers register, the framework's own
-    /// commands are built in, such as `serve`, `route:list`, and `key:generate`. The `list` command
-    /// shows them all. Commands run in the application's own binary, so they see its routes, as in
+    /// commands are built in when `builtin-commands` is enabled, such as `serve`, `route:list`,
+    /// and `key:generate`. `list` and `help` stay either way, and `list` shows every registered
+    /// command. Commands run in the application's own binary, so they see its routes, as in
     /// `cargo run -- route:list`.
+    ///
+    /// With `builtin-commands` disabled, a command line with no command does not serve the
+    /// application. Call [`serve`](Self::serve) from `main` to start the HTTP server.
     ///
     /// `run` starts its own async runtime, so call it from a synchronous `main`, outside any
     /// runtime. Inside a runtime, `run` fails with exit status `1`, so use [`serve`](Self::serve)
@@ -103,7 +107,7 @@ impl Application {
     pub(crate) async fn run_command(
         &self,
         program: OsString,
-        mut arguments: Vec<OsString>,
+        #[cfg_attr(not(feature = "builtin-commands"), allow(unused_mut))] mut arguments: Vec<OsString>,
         console: &mut Console,
     ) -> u8 {
         let started = std::time::Instant::now();
@@ -113,6 +117,7 @@ impl Application {
             .run_work(async {
                 let result = panic::catch(async {
                     self.boot().await?;
+                    #[cfg(feature = "builtin-commands")]
                     default_to_serve(&mut arguments);
                     let _ = context.local::<CommandApplication>().0.set(self.clone());
                     let _ = context.local::<crate::console::Invoker>().0.set(self.invoke());
@@ -336,6 +341,7 @@ async fn finish(shared: &Arc<App>, interrupted: impl Future<Output = ()>) {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 fn default_to_serve(arguments: &mut Vec<OsString>) {
     let input = arguments
         .iter()

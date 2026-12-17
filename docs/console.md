@@ -7,6 +7,7 @@
     - [Command structs](#command-structs)
     - [Isolatable commands](#isolatable-commands)
 - [Registering commands](#registering-commands)
+    - [Built-in commands](#built-in-commands)
 - [Writing output](#writing-output)
     - [Styled text](#styled-text)
     - [Quiet and verbose output](#quiet-and-verbose-output)
@@ -318,6 +319,19 @@ Application::configure()
 Registering a command with the same name replaces the previous definition, allowing your application to override package or framework commands. Packages register their commands through their [service provider](packages.md#commands).
 
 To run console commands on a recurring schedule, configure them in the [task scheduler](scheduling.md).
+
+<a name="built-in-commands"></a>
+### Built-in commands
+
+Laravel registers its own commands on your binary, such as `serve`, `migrate`, `queue:work`, and `schedule:run`. The `builtin-commands` Cargo feature controls them, and it is on by default. `list` and `help` stay registered either way, so `./app list` still shows the commands your application defines.
+
+Turn the feature off when the binary should expose only your application's commands. Repeat the other default features you still want:
+
+```toml
+laravel-rust = { version = "0.4", default-features = false, features = ["inertia", "minijinja", "database-postgres"] }
+```
+
+With `builtin-commands` off, running the binary with no arguments does not start the HTTP server. Call `Application::serve` from `main` to serve. A scheduled task that names a framework command, such as `queue:restart`, is absent too, because that command is no longer registered.
 
 <a name="writing-output"></a>
 ## Writing output

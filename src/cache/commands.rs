@@ -1,19 +1,27 @@
 //! The `cache:clear` and `cache:prune` commands.
 
+#[cfg(feature = "builtin-commands")]
 use super::CacheManager;
+#[cfg(feature = "builtin-commands")]
 use crate::Result;
+#[cfg(feature = "builtin-commands")]
 use crate::console::{Console, clap};
-use crate::container::{Inject, Registrar};
+#[cfg(feature = "builtin-commands")]
+use crate::container::Inject;
+use crate::container::Registrar;
 use crate::foundation::ServiceProvider;
 
 pub(crate) struct CacheServiceProvider;
 
 impl ServiceProvider for CacheServiceProvider {
+    #[cfg_attr(not(feature = "builtin-commands"), allow(unused_variables))]
     fn register(&self, app: &mut Registrar) {
+        #[cfg(feature = "builtin-commands")]
         app.commands().add::<Clear>().add::<Prune>();
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 /// Clear the application cache.
 #[derive(clap::Parser)]
 #[command(name = "cache:clear")]
@@ -22,6 +30,7 @@ struct Clear {
     store: Option<String>,
 }
 
+#[cfg(feature = "builtin-commands")]
 #[crate::console::command]
 impl Clear {
     async fn handle(self, cache: Inject<CacheManager>, console: &mut Console) -> Result<()> {
@@ -42,6 +51,7 @@ impl Clear {
     }
 }
 
+#[cfg(feature = "builtin-commands")]
 /// Prune expired cache entries.
 #[derive(clap::Parser)]
 #[command(name = "cache:prune")]
@@ -50,6 +60,7 @@ struct Prune {
     store: Option<String>,
 }
 
+#[cfg(feature = "builtin-commands")]
 #[crate::console::command]
 impl Prune {
     async fn handle(self, cache: Inject<CacheManager>, console: &mut Console) -> Result<()> {

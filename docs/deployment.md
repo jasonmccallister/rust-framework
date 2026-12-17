@@ -74,6 +74,8 @@ Run the binary with no arguments to serve your application:
 ./example-app
 ```
 
+That works because the `builtin-commands` feature, on by default, registers `serve` and runs it when you pass no command. The same feature registers `migrate`, `queue:work`, and `schedule:run`. To ship a binary whose commands are only your application's, turn `builtin-commands` off, as the [console guide](console.md#built-in-commands) describes, and start the server from `main` with `Application::serve`.
+
 The server listens on `127.0.0.1:8000` by default. In a container, or anywhere the server must accept connections from other machines, listen on every interface instead:
 
 ```ini
@@ -139,7 +141,7 @@ SERVER_BODY_TIMEOUT=120
 <a name="running-migrations"></a>
 ## Running migrations
 
-Run your [migrations](migrations.md) as part of each deploy, before the new version starts serving requests. In production, `migrate` asks you to confirm before it runs, so pass `--force` in a deploy script:
+Run your [migrations](migrations.md) as part of each deploy, before the new version starts serving requests. `migrate` is a built-in command, so the binary needs the `builtin-commands` feature, which is on by default. In production, `migrate` asks you to confirm before it runs, so pass `--force` in a deploy script:
 
 ```shell
 ./example-app migrate --force
@@ -150,7 +152,7 @@ If you deploy to several servers, run `migrate` from only one of them. On [Larav
 <a name="queue-workers-and-the-scheduler"></a>
 ## Queue workers and the scheduler
 
-If your application dispatches [queued jobs](queues.md), run at least one queue worker under your process manager, next to the server:
+If your application dispatches [queued jobs](queues.md), run at least one queue worker under your process manager, next to the server. `queue:work` and `schedule:run` require the `builtin-commands` feature, which is on by default.
 
 ```shell
 ./example-app queue:work

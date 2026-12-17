@@ -33,8 +33,10 @@
 //! [`default_connection`] and [`connection`] return a [`Connection`], which works with every
 //! enabled driver.
 
+#[cfg(feature = "builtin-commands")]
 mod commands;
 mod provider;
+#[cfg(feature = "builtin-commands")]
 mod seed;
 
 pub(crate) use laravel_database::db::*;
@@ -133,6 +135,8 @@ pub use laravel_rust_database_macros::migrations;
 /// shows.
 pub use laravel_rust_database_macros::schema;
 
+#[cfg(feature = "builtin-commands")]
 pub(crate) use self::commands::register as register_commands;
 pub(crate) use self::provider::DatabaseServiceProvider;
+#[cfg(feature = "builtin-commands")]
 pub(crate) use self::seed::register as register_seed_command;

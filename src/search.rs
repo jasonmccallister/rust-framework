@@ -187,6 +187,7 @@ impl ServiceProvider for SearchServiceProvider {
     }
 
     fn register(&self, app: &mut Registrar) {
+        #[cfg(feature = "builtin-commands")]
         laravel_search::search::register_commands(app.commands());
         laravel_search::search::listen(app.events());
     }

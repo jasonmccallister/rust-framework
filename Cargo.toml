@@ -86,14 +86,20 @@ path = "tests/testing_attribute.rs"
 name = "feature_names"
 path = "tests/feature_names.rs"
 
+[[test]]
+name = "builtin_commands"
+path = "tests/builtin_commands.rs"
+
 [features]
-default = ["inertia", "minijinja"]
+default = ["inertia", "minijinja", "builtin-commands"]
 ## S3-compatible object storage, with the AWS default credential chain.
 s3 = ["dep:aws-sdk-s3", "dep:aws-smithy-http-client", "laravel_http/s3", "laravel_queue/s3", "laravel_notifications/s3"]
 ## First-party Inertia support: `laravel::inertia`.
 inertia = ["dep:inertia-laravel-rust", "laravel_core/inertia", "laravel_database/inertia", "laravel_http/inertia", "laravel_queue/inertia", "laravel_events/inertia", "laravel_notifications/inertia", "laravel_workflow/inertia", "laravel_schedule/inertia", "laravel_feature/inertia"]
 ## The built-in view engine: MiniJinja, for `.html` views in Jinja's syntax.
 minijinja = ["dep:minijinja", "laravel_http/minijinja", "laravel_feature/minijinja"]
+## The framework's built-in console commands, such as `serve`, `migrate`, and `queue:work`. `list` and `help` stay either way.
+builtin-commands = []
 ## Named, lazy database connections: `laravel::db`. Enable it through a driver feature below.
 database = ["dep:fake", "dep:laravel-rust-model-macros", "laravel_core/database", "laravel_database/database", "laravel_cache/database", "laravel_http/database", "laravel_queue/database", "laravel_events/database", "laravel_notifications/database", "laravel_workflow/database", "laravel_schedule/database", "laravel_feature/database"]
 ## SQLite database connections.
